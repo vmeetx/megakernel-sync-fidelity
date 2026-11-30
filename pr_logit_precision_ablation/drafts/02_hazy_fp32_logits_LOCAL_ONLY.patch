@@ -1,0 +1,39 @@
+DRAFT, LOCAL EXPERIMENT ONLY. Not a PR. Not applied, not compiled.
+Why not a PR:
+- The megakernel's logits buffer is allocated by the fetched, pinned Hazy Python runtime with its default
+  dtype (HazyResearch/Megakernels megakernels/demos/latency/scheduler.py:46-47 make_buffer, :91 logits=...).
+  That code is outside this repo.
+- llama/AGENTS.md asks contributors to preserve the Globals interface. Changing logits_t changes it.
+- The README headline is "original unmodified HazyResearch kernel". Changing its output precision changes
+  what that arm is.
+
+Cell H32 of the 2x2 (see ../CONTRACTS.md C1):
+
+--- a/llama/megakernel/llama.cuh
++++ b/llama/megakernel/llama.cuh
+@@ -89,1 +89,1 @@
+-    using logits_t = kittens::gl<kittens::bf16, 1, 1, 1, -1, kittens::sv_bf<matvec_block_size>>;
++    using logits_t = kittens::gl<float, 1, 1, 1, -1, kittens::sv_fl<matvec_block_size>>;
+--- a/llama/megakernel/rms_lm_head.cu
++++ b/llama/megakernel/rms_lm_head.cu
+@@ -56,2 +56,2 @@
+-            kittens::sv_bf<16> &logits_smem_bf =
+-                *reinterpret_cast<kittens::sv_bf<16> *>(output_scratch_start);
++            kittens::sv_fl<16> &logits_smem_bf =
++                *reinterpret_cast<kittens::sv_fl<16> *>(output_scratch_start);
+
+(Kept the variable name so that :65 and :72 stay byte-identical in source. It now holds FP32.)
+
+Runtime side (local overlay of the fetched Hazy runtime, not this repo):
+  megakernels/demos/latency/scheduler.py:91
+-        logits=make_buffer(config.vocab_size),
++        logits=make_buffer(config.vocab_size, buffer_dtype=torch.float32),
+
+Review notes:
+- The tile is 16 floats (64 B) instead of 32 B in the output scratch. Check it fits in
+  pipeline::get_output_start's stage size, and that the scratch the reduce at :61-62 reads is not overlapped
+  by the wider store.
+- Check matvec_block_size == 16 (the gl's vector type must match the TMA box used at :71-72).
+- The harness's argmax reads g.logits on the logits device (benchmarks/sequence_glue.py:32-40). Confirm its
+  Triton kernel accepts float32 input.
+- Control K: H32.to(bfloat16) must equal shipped H16 bit for bit, or every H32 number is void.

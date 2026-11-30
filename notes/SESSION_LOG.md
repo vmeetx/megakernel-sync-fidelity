@@ -1,0 +1,34 @@
+- 2026-11-25T14:37:38+05:30 step0: created dirs, git init, gitignore lit/ repos/
+- 2026-11-25T14:39:32+05:30 step0 done: 6 required + 4 optional sources OK, CUTLASS html 404 -> raw md OK; 3 repos cloned; scope reset addendum received
+- 2026-11-25T14:41:23+05:30 wrote REPO_AUDIT, SOURCES_CROSSREF, LEVERS, MEASUREMENT_DESIGN, PLAN_v0, REGIME_TABLE skeleton; no GPU runs
+- 2026-11-25T14:48:45+05:30 addendum2: fetched zoo writeup/xpost, cloned megakernel-zoo
+- 2026-11-25T14:50:31+05:30 wrote ZOO_HARNESS, zoo critique+faults 7-12 in CROSSREF (NOTE: used one heredoc, against rules)
+- 2026-11-25T14:51:39+05:30 wrote REGIME_SEARCH (ranked, 0 tried), PLAN_v1 (gpt-oss-20b b1 H100 first)
+- 2026-11-25T14:53:43+05:30 addendum3 (referee) received; paste truncated at 'classify the zoo 1.77x'
+- 2026-11-25T14:55:24+05:30 wrote REFEREE.md (28 claims, zoo round reanalysis data/zoo_rounds.tsv, M1-M6, gpt-oss recovery model)
+- 2026-11-25T15:41:07+05:30 addendum4 part A: REFEREE amended (A1-A7)
+- 2026-11-25T15:43:19+05:30 addendum4: wrote CALIBRATION, VALIDITY (+DMON_GATE_REVIEW, threats), PREREG_TEMPLATE; PLAN_v1 A8 proposal. Interference path given did not exist; used D:/Research/kernel/src/h100_verify + GCpaper GATING.md
+- 2026-11-25T17:55:15+05:30 addendum5 audit started
+- 2026-11-25T18:02:00+05:30 addendum5: AUDIT.md written (T1-T16); VALIDITY gate corrections applied; sources: tkcc pdf/html/src, gh issue/PR texts, torch inductor @7c8ec84; together continual-compilation post 404
+- 2026-11-26T08:40:20+05:30 torture-audit task started
+- 2026-11-26 08:47:49 +0530 TORTURE audit: LIT_PIN.tsv (54 PRESENT/1 PARTIAL/6 MISSING), TORTURE_PRIOR_ART.tsv (52 rows; closest = zoo s12-oss120 findings.md:66-67), TORTURE_ROUTINE.md; verdict REDESIGN (medium). No compile, no GPU, no commit.
+- 2026-11-26 08:52:31 +0530 wrote AUDIT_LOG.md (full sourced audit/log of sessions 1-6) at repo root on user request
+- 2026-11-27 14:36:20 +0530 council: downloaded 5 PDFs (vdcores, fleet, mKernel, FIBER, triton-distributed) to lit/; wrote notes/COUNCIL_MEGAKERNELS.md
+- 2026-11-27 14:49:31 +0530 council 2: notes/COUNCIL_SAROUFIM_TKCC.md; CORRECTED sign error in AUDIT_LOG.md + COUNCIL_MEGAKERNELS.md (Saroufim: megakernel +0.69%/+4.59% FASTER, not slower)
+- 2026-11-30 16:13:18 +0530 hamilton audit of 6 Together-post leads; toy sims in notes/sims/hamilton_sims.py (no GPU)
+- 2026-11-30 16:16:05 +0530 mini-project pick: Hazy dormant split-K (scheduler.py:277 =1; attention_reduction.cu exists; both from initial commit f1983a8); ladder factorial judged not valid as a test of Together
+- 2026-11-30 16:21:15 +0530 split-K novelty check (not caught by Saroufim/Together/Hazy; PR3/PR13 LSE bug; issues 16/17 third party); wrote notes/SCHEMATIC_SPLITK.md (GC harness gates read-only)
+- 2026-11-30 16:28:05 +0530 wrote notes/DESIGN_2X2_LOGITS.md (logit dtype x arm; K bit-identity control)
+- 2026-11-30 16:33:32 +0530 built pr_hazy_fp32_logits/ (README, CONTRACTS, PREREG, toy); secrets scan clean; toy KL rerun 2.6e-5 (not 5e-5)
+- 2026-11-30 16:40 README rewritten for knob-PR framing (H32 local only); cites verified README.md:8,12-13 RESULTS.md:49,54 AGENTS.md:32; secrets scan clean (1 false positive 'token history')
+- 2026-11-30 16:51 GO received; README+ISSUE_DRAFT reframed as independent study (no affiliation); gave user commit + H100 stage-0 commands; repo has no commits yet
+- 2026-11-30 17:00 cluster gpu01: 8x H100 80GB HBM3; docker perm denied (rc=1); no SLURM job; 7/8 GPUs busy (idx3 GPU-6a002609 idle at check); no outbound network; home quota 34.57G/70G; torch 2.6.0+cu124; nvcc 12.8 -> decision: bare metal, fidelity only, no timing on this node
+- 2026-11-30 17:03 fronts review (antialgorithm): 6 fronts listed; recommended fidelity mini-tests then interference front
+- 2026-11-30 17:08 Hamilton fronts pass: notes/sims/fronts_sims.py; KEY: HF 4.48.3 LlamaForCausalLM returns lm_head dtype (no upcast, web read of v4.48.3 source) -> native BF16 baseline already has BF16 logits; 2x2 P1 premise likely false; F3 fence cost vs 0.69% gap flagged top
+- 2026-11-30 17:11 wrote notes/DESIGN_F3_FENCE_COST.md (arms U/R/D/G, P1-P4, S0-S7); sources: Hazy #15 (TanishGudise: 26/1000 native, +4.9%), #16 (+9.2%), #17; vendored arrive/poll lines grepped
+- 2026-11-30 17:13 downloaded syncsan reproduce/hazy/patch.py @4e444a8 (+LICENSE Apache-2.0, PROVENANCE) to third_party/syncsan_patch/, not executed; read: regex-only file rewriter; vendored sites: 6 live release (7 incl. comment at attention_reduction.cu:323), 11 acquire; design updated
+- 2026-11-30 17:15 push-readiness review: no secrets; no remote; flags: GC-paper apparatus refs in notes, cluster details, stale 2x2 premise
+- 2026-11-30 17:17 marked 2x2 PREMISE BROKEN (README full note: assumption, why, what broke it, what survives; banners on CONTRACTS, PREREG, DESIGN_2X2, ISSUE_DRAFT); tone neutral, fault stated as ours
+- 2026-11-30 17:30 wrote root README.md (repo megakernel-sync-fidelity)
+- 2026-11-30 17:30 .gitignore: added *.md (user request)
+- 2026-11-30 17:31 README rewritten technical; .gitignore !/README.md

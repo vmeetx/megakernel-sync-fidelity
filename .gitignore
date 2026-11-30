@@ -1,0 +1,4 @@
+lit/
+repos/
+*.md
+!/README.md

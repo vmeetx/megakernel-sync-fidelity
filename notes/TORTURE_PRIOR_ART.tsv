@@ -1,0 +1,53 @@
+source	measures_this_already	exact_claim	location	hardware	toolchain	method	controls	leaves_open	effect_on_our_idea	kind
+repo:megakernel-zoo s12-oss120-b200-a1	PARTLY (closest)	both kernel instances at the 255-register ceiling; code never executed in an instance still moves that instance's allocation, +10..+50 us/step observed; instance-specific code must be behind if constexpr	runs/s12-oss120-b200-a1/notes/findings.md:66-67; journal.md:248	B200 (run name); card-to-card spread noted findings.md:125-131	UNKNOWN in these lines	edit-and-measure on a production MoE megakernel, per-step time	none dose-controlled; no A/A floor in these lines; concurrent jobs on cards 2+3 slow each other ~20 us at B=8 (findings.md:95-96)	dose-response; below-ceiling behaviour; mechanism split (regalloc vs layout vs icache); SASS diff of hot loop	MOTIVATES and narrows: effect exists at the ceiling; our toy must isolate it	MEASURED (observational)
+repo:megakernel-zoo s12-oss120-b200-a1 (icache)	PARTLY	instruction fetch 0.44 of ~12 cycles/issue (4%) at B=1; ~290 KB code per instance, but i-cache misses are not what makes unrelated code changes cost 10-50 us	findings.md:118-122; journal.md:697-699	B200	ncu warp-stall sampling	profiler stall attribution	none	whether layout (not misses) drives it	predicts i-cache arm null; regalloc arm non-null	MEASURED (profile) + INFERENCE by authors
+repo:megakernel-zoo s11-flint-b200-b1	PARTLY	a never-true runtime clause removed so batch-1 kernel drops a dead branch (-8 us: its register allocation); regalloc moves step 20-80 us on most edits	runs/s11-flint-b200-b1/notes/summary.md:19,24,143	B200	UNKNOWN	edit-and-measure	none stated	same as above	direct anecdote of our exact manipulation (runtime-unfoldable dead branch); n=1	MEASURED (single A/B)
+repo:megakernel-zoo s11-q27-b200-b1	PARTLY	same source, ptxas --register-usage-level=10: 7221->7175 us; -disable-optimizer-consts 7170	runs/s11-q27-b200-b1/notes/summary.md:41-42	B200	ptxas flags named	submission-level timing	none	noise floor of submissions (~+20/+30 drift noted :36)	shows allocation-only perturbation is ~0.6%; within drift	MEASURED
+repo:megakernel-zoo s15-mini-b200-b2	PARTLY (icache dial)	straight-line code up to 8000 instr (128 KB) at 2.0-2.4 cycles/instr (8 warps); 12000+ instr 6.0 cycles/instr (from L2)	runs/s15-mini-b200-b2/notes/findings.md:14-16	B200	bench/icache_gen.py (file NOT present at HEAD: find returned nothing)	generated straight-line microbench	unknown	Hopper/Ampere sizes; never-executed (vs executed) code	sets the i-cache dial's knee on B200; EXECUTED code, not dormant	MEASURED (script missing)
+repo:megakernel-zoo s15-mini-b200-b2 journal	PARTLY	+224 instructions out-of-line: v2 +49 us tracks spill/regalloc change, not instruction count; no-instruction stalls 0.84 of 31 cycles/issue in both builds	runs/s15-mini-b200-b2/notes/journal.md:76-80	B200	ncu	A/B k=3	k=3 repeats	separating regalloc from count	supports attributing to regalloc, not size	MEASURED
+repo:megakernel-zoo s12-oss20-h100-a1	PARTLY (H100)	NORM_INLINE: 272 B stack / 676 B spill loads, gen B=1 +120 us; unroll 3/1 mixed, i-cache not decisive	runs/s12-oss20-h100-a1/notes/journal.md:250,301-302; engine mk.cu:681-685 (NORM_INLINE switch)	H100 80GB	UNKNOWN	A/B	none stated	executed-code inlining, not dormant	H100 data point: inlining (live-range) effect large	MEASURED
+repo:megakernel-zoo s10/s11-q8b-h100	PARTLY	sketch code perturbed hot-loop register allocation +134..+355 us; loaders and coordinator share one allocation -> spill in hot loop	runs/s11-q8b-h100-b1/notes/journal.md:97; runs/s10-q8b-h100-f1/notes/journal.md:233	H100	UNKNOWN	A/B	none	dose; dormant vs executed	H100 evidence for the register channel	MEASURED
+repo:fork-pranshu dspark	NO (apparatus only)	DSPARK_PHASE_OUTLINE: outlining isolates phase register lifetimes from the persistent scheduler; R15 launch-bound register-ceiling probe sweeps 255/204/170/146/128 regs on CPU against byte-identical source	dspark/deepspec/megakernel/csrc/dspark_v4_kernel.cu:35-50,5121-5132; csrc/dspark_batch.h:48-69	B200 implied (dspark_batch.h:31 Blackwell)	ptxas launch_bounds	compile-time probe; no timing found	byte-identical default build	no measurements found in repo notes	gives the noinline and ceiling knobs our toy needs (design precedent)	ASSERTED (design comments)
+repo:megakernel-zoo engines mk.cu	NO	__noinline__ used to keep rare paths off the hot path (e.g. ldh "rare: off the hot path")	engines/flint_b200/offline-a/engine/mk.cu:489; gpt-oss-20b_h100/offline-a/engine/mk.cu:682,919	B200/H100	nvcc	code practice	-	whether noinline helps	attack (b) arm precedent	ASSERTED
+repo:Megakernels (Hazy)	NO	megakernel launched with __launch_bounds__(NUM_THREADS,1) (fork copy)	repos/fork-pranshu/llama/megakernel/include/megakernel.cuh:167	H100	-	-	-	-	none; op dispatch dormant-code size not measured	NO DATA
+repo:mirage	NO	keyword grep (noinline/maxnreg/launch_bounds/icache): no hit	-	-	-	-	-	-	none	NO DATA
+repo:vdcores	NO	keyword grep: no hit	-	-	-	-	-	-	none	NO DATA
+repo:ThunderKittens	NO	keyword grep (non-test): no hit	-	-	-	-	-	-	none	NO DATA
+repo:megakernels-vs-cuda-graphs	NO	keyword grep: no hit	-	-	-	-	-	-	none	NO DATA
+together_compiler	NO (asserted)	megakernels impose a fixed launch envelope; register budget must match across ops; megakernels add i-cache pressure, machine code often larger than i-cache, eviction and refetch	lit/together_compiler.txt:256 (35 vs 96 regs/thread table), :337-339	H100 (Llama-1B)	UNKNOWN	assertion; register table measured from launch config	none	any timing of the i-cache claim	motivates; i-cache claim unmeasured	ASSERTED (table is a config fact)
+laine2013	NO (asserted)	a single hot spot that uses many registers drives resource usage of the entire kernel; i-caches much smaller than CPU, large kernels overrun them	lit/laine2013.txt:30-34, :218-221	Kepler-era (UNKNOWN exact in these lines)	CUDA	argument + wavefront redesign timings	-	isolation of dormant code	classic statement of the register-max mechanism	ASSERTED
+aila2009	NO	keyword hit :303 only (persistent threads); no dormant-code measurement	lit/aila2009.txt:303	GTX285 era	-	-	-	-	none	NO DATA
+nv_icache_blog	PARTLY (executed code)	H100 Smith-Waterman: unrolling grew hot footprint; No Instruction stalls grew with workload; footprint 39,360 -> 16,912 instr nearly eliminated misses; warps drift apart enlarging live instruction set	lit/nv_icache_blog.txt:25-27, :41-53	H100 (114 SM: PCIe)	Nsight Compute	profile + rewrite	workload-size sweep	never-executed code; magnitude in us	i-cache dial: EXECUTED hot footprint matters; dormant code should not be fetched	MEASURED (numbers not timed)
+ucsd_2611_00495	NO	residency can mislead; PDL reconstructions -5.7% TK; register pressure only cited to Laine	lit/ucsd_2611_00495.txt:6-20, :610-615	H100	UNKNOWN	reconstruction	enforced memory ordering	dormant-code cost	none directly; context	MEASURED (other question)
+mpk	NO	per-thread register usage fixed for the kernel	lit/mpk.txt:868	-	-	assertion	-	-	supports register-max premise	ASSERTED
+automegakernel	NO	occupancy regime discussion	lit/automegakernel.txt:681-908	-	-	-	-	-	context	ASSERTED
+cohere_megakernels	NO	keyword hit :264 (registers)	lit/cohere_megakernels.txt:264	-	-	-	-	-	none	ASSERTED
+zoo_writeup	NO	registers/spills mention	lit/zoo_writeup.txt:176	-	-	-	-	-	pointer to repo rows	ASSERTED
+tkcc	NO	keyword hit :1575	lit/tkcc.txt:1575	-	-	-	-	-	none	NO DATA
+dissect_blackwell	NO	GH100 L0 i-cache described per partition	lit/dissect_blackwell.txt:78, :106	GH100/GB	microbench	-	-	-	i-cache geometry input for analytic baseline	MEASURED/ASSERTED (not reread in full)
+dissect_hopper	NO	no dormant-code hit in grep	-	H100	-	-	-	i-cache sizes UNKNOWN from our copy	none	NO DATA
+ptx_isa	NO	setmaxnreg defined (doc)	lit/ptx_isa.txt (line not reread: UNKNOWN)	-	-	spec	-	-	residency knob definition	ASSERTED (spec)
+nvcc_doc	NO	maxrregcount / launch bounds (doc)	line UNKNOWN (not reread)	-	-	spec	-	-	knob definition	ASSERTED (spec)
+cuda_c_guide	NO	TOC stub only	lit/cuda_c_guide.txt	-	-	-	-	body missing	PARTIAL source	NO DATA
+hazy_no_bubbles	NO	launch cost 2.1/1.3 us; no dormant-code claim	lit/hazy_no_bubbles.txt:20	H100	-	-	-	-	dispatch dial only	MEASURED (other)
+hazy_tp_main	NO	no hit	-	-	-	-	-	-	none	NO DATA
+hazy_tp_intro	NO	no hit	-	-	-	-	-	-	none	NO DATA
+hazy_retire	NO	no hit	-	-	-	-	-	-	none	NO DATA
+hazy_thundermla	NO	no hit	-	-	-	-	-	-	none	NO DATA
+hazy_pk	NO	no hit	-	-	-	-	-	-	none	NO DATA
+together_kernels_team	NO	no hit	-	-	-	-	-	-	none	NO DATA
+together_compiler_v2	NO	duplicate of together_compiler	-	-	-	-	-	-	see together_compiler	-
+together_continual	NO	no hit	-	-	-	-	-	-	none	NO DATA
+together_mlsys_slides	NO	no hit	-	-	-	-	-	-	none	NO DATA
+event_tensor	NO	no hit	-	-	-	-	-	-	none	NO DATA
+fish_drama3	NO	no hit	-	-	-	-	-	-	none	NO DATA
+cursor_mok / mok_arxiv	NO	no hit	-	-	-	-	-	-	none	NO DATA
+luminal_megakernels	NO	no hit	-	-	-	-	-	-	none	NO DATA
+tvm_tirx	NO	no hit	-	-	-	-	-	-	none	NO DATA
+green_ctx	NO	no hit	-	-	-	-	-	-	none	NO DATA
+cuda_guide_pdl / cutlass_dependent_launch	NO	PDL only	-	-	-	-	-	-	dispatch dial context	NO DATA
+zoo_xpost	NO	no hit	-	-	-	-	-	-	none	NO DATA
+hazy_issue15(+body) / saroufim_pr2	NO	PR2: unchanged megakernel shifted +0.24% from a separate compilation	lit/saroufim_pr2.txt:33-35 (+0.24% [+0.19%, +0.28%])	H100	-	-	-	-	A/A rebuild floor reference ~0.24%	MEASURED
+torch_inductor_*_7c8ec84	NO	no hit	-	-	-	-	-	-	none	NO DATA
+*_abs rows (mpk, event_tensor, automegakernel, fish, tkcc)	NO	abstract pages; see main rows	-	-	-	-	-	-	-	-
+fleet_2604_15379, hazy_fluffy_kittens, cuda_graphs_conditional_nodes, ncu_warp_stall_definitions	UNKNOWN	MISSING	-	-	-	-	-	-	coverage gap	-

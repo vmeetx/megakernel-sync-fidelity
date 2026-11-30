@@ -1,0 +1,44 @@
+DRAFT, not applied, not compiled. PR candidate for msaroufim/megakernels-vs-cuda-graphs @ 2ff7b2f.
+One change: an opt-in option that rounds the conventional arm's head output to BF16 values,
+stored in the same FP32 buffer, so the harness, interface and default behaviour are unchanged.
+Default False, so the headline arm and its numbers do not move.
+
+--- a/llama/kernels/candidate.py
++++ b/llama/kernels/candidate.py
+@@ -24,6 +24,10 @@ class CandidateOptions:
+     attention_tile: int = 32
+     attention_warps: int = 4
++    # Ablation only: round head logits to BF16 values (kept in the FP32 buffer) to match the
++    # megakernel's BF16 logit store, so fidelity can be compared at identical output precision.
++    # Off by default; the evaluated conventional arm keeps FP32 logits (docs/PROTOCOL.md).
++    bf16_logits: bool = False
+
+
+ def load_attention():
+@@ -158,5 +162,5 @@
+     head = weights["lm_head_weights"]
+     ops.append(("head_norm", lambda:ext.head_norm(g.hidden_states,g.lm_head_norm_weights,prepared["normalized"],g.rms_norm_eps,options.pdl)))
+-    ops.append(("lmhead", projection(prepared["normalized"], head, head, g.lm_head_norm_weights, prepared["output_logits"], 5)))
++    ops.append(("lmhead", projection(prepared["normalized"], head, head, g.lm_head_norm_weights, prepared["output_logits"], 7 if options.bf16_logits else 5)))
+     return ops
+--- a/llama/kernels/projection.cu
++++ b/llama/kernels/projection.cu
+@@ -82,1 +82,2 @@
+     else if constexpr(MODE==5)reinterpret_cast<float*>(y)[r]=value;
++    else if constexpr(MODE==7)reinterpret_cast<float*>(y)[r]=__bfloat162float(__float2bfloat16_rn(value));
+@@ -107,1 +108,1 @@
+- TORCH_CHECK(y.scalar_type()==(mode==5 ? torch::kFloat32 : torch::kBFloat16),"head requires FP32 output; other modes BF16");
++ TORCH_CHECK(y.scalar_type()==((mode==5||mode==7) ? torch::kFloat32 : torch::kBFloat16),"head requires FP32 output; other modes BF16");
+@@ -112,1 +113,1 @@
+- switch(mode){case 0:{CALL(0,2048);break;}case 1:{CALL(1,2048);break;}case 2:{CALL(2,2048);break;}case 3:{CALL(3,8192);break;}case 4:{CALL(4,2048);break;}case 5:{CALL(5,2048);break;}case 6:{CALL(6,2048);break;}default:TORCH_CHECK(false,"bad mode");}
++ switch(mode){case 0:{CALL(0,2048);break;}case 1:{CALL(1,2048);break;}case 2:{CALL(2,2048);break;}case 3:{CALL(3,8192);break;}case 4:{CALL(4,2048);break;}case 5:{CALL(5,2048);break;}case 6:{CALL(6,2048);break;}case 7:{CALL(7,2048);break;}default:TORCH_CHECK(false,"bad mode");}
+
+Review notes (to check before opening the PR):
+- Every MODE test in projection.cu was read: MODE 5 appears only at :82, :107 and :112. MODE 7 falls through
+  the same generic branches as 5 (:31, :33, :44, :61, :67, :69, :72-:81, :85). Confirm by diffing the SASS of
+  proj<2048,5,*> vs proj<2048,7,*>: only the final store sequence may differ.
+- Hunk line numbers are hand-written; regenerate with `git diff` after applying by hand.
+- CI stages options by editing source defaults (ci/benchmark.py:322, tools/stage_runtime.py:47). To report
+  numbers with the option on, run once with the default flipped, and say so in the PR text.
+- The default is False, so the base/head CI comparison should show no speed change. That is itself a check
+  that the option is inert when off.
