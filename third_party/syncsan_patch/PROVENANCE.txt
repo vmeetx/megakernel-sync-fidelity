@@ -1,0 +1,1 @@
+source: github.com/ShreshthRajan/syncsan @ 4e444a896ff853a483f77ad7c7af54ece187a881, reproduce/hazy/patch.py (reproduce/patch_hazy.py is a 2-line redirect stub, kept as patch_hazy_stub.py); fetched 2026-11-30 17:13; NOT executed
